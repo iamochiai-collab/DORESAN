@@ -353,3 +353,12 @@ button.ch:active{transform:translateY(2px)}
 .rrow .tagx{flex:none}
 .bingoimg{width:46px;height:46px;object-fit:contain;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 .hc{min-width:70px;justify-content:center;font-size:22px}
+/* ランキング表（2位・4位はヒント、3位の枠に当てはめる） */
+.rklist.slots{margin:10px 0 4px}
+.rk.hint{background:#efe6d0}
+.rk.hint .rkn{color:var(--ink)}
+.hintb{flex:none;font-size:11px;font-weight:900;color:var(--sub);background:#fff;border-radius:999px;padding:2px 8px}
+.rk.q .rkn{color:#b9ab8a;letter-spacing:.2em}
+.rk.slot .rkn{color:var(--c3)}
+.rk.slot.filled .rkn{color:var(--ink);animation:stamp .3s cubic-bezier(.3,1.6,.5,1)}
+.pickq{margin:12px 0 0;font-weight:900;text-align:center}

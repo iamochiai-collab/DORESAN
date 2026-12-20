@@ -42,7 +42,7 @@ function roundSegHTML(cur,n){
 // 点数
 const HIT = 2;          // 3位は items の2番目（0から数えて）
 const HIT_PTS = 3;      // 3位ぴったり
-const NEAR_PTS = 1;     // 2位か4位をえらんだ「おしい！」
+const HINTS = [1,3];    // 2位と4位は最初から見せる（ヒント）
 const SOLO_PTS = 1;     // 3位を当てたのが1人だけ（3人以上のとき）
 const SOLO_MIN = 3;
 const RANK_NAME = i => `${i+1}位`;
@@ -100,19 +100,19 @@ function showRules(){
     <h2>🥉 あそびかた</h2>
     <ol>
       <li><b>お題係</b>がお題を引く。<br><span class="muted">例：好きなおにぎりの具ランキング</span></li>
-      <li>ランキングの<b>上位5つ</b>が、順番をまぜて出ます。1位や5位がどれかも、ひみつ！</li>
-      <li>全員が、こっそり<b>「3位はこれ！」</b>を1つえらぶ。</li>
+      <li>ランキング表の<b>2位と4位</b>は、はじめから見えています（ヒント）。</li>
+      <li>のこりの<b>3つ</b>（1位・3位・5位のどれか）が、順番をまぜて出ます。</li>
+      <li>全員が、こっそり<b>「3位はこれ！」</b>を1つえらんで、表の3位に当てはめる。</li>
       <li>みんながえらんだものを見たあと、<b>3位</b>を発表！ そのあと1位から5位まで全部と、どこの調べか（出どころ）も出ます。</li>
       <li>決めた回数あそんだら、合計点で勝負！</li>
     </ol>
     <h2>🎯 得点</h2>
     <table class="pt-table">
       <tr><td>ぴったり！</td><td>3位を当てた</td><td>${HIT_PTS}点</td></tr>
-      <tr><td>おしい！</td><td>2位か4位をえらんだ</td><td>${NEAR_PTS}点</td></tr>
       <tr><td>ひとりだけ！</td><td>3位を当てたのが1人だけ（${SOLO_MIN}人以上のとき）</td><td>おまけ ${SOLO_PTS}点</td></tr>
     </table>
     <p class="muted">ランキングは、会社や団体・国などの調べで、1位から5位を確かめたものです。</p>
-    <p class="muted">「1位はさすがにこれでしょ」と、まず1位と5位から考えると当てやすいかも！</p>
+    <p class="muted">2位と4位のあいだに入るのはどれ？「1位はさすがにこれでしょ」と、まず1位と5位から考えると当てやすいかも！</p>
     <button class="btn ghost" id="closeR">とじる</button>
   </div>`;
   document.body.appendChild(bg);
@@ -123,7 +123,7 @@ function showRules(){
 // まぜた順（mix）：items の番号を並べたもの。そのままの順や、さかさまの順にはしない
 function makeMix(){
   let m;
-  for(let i=0;i<20;i++){ m=shuffle([0,1,2,3,4]); const s=m.join(""); if(s!=="01234" && s!=="43210") break; }
+  for(let i=0;i<20;i++){ m=shuffle([0,1,2,3,4]); const s=m.join(""); if(s!=="01234" && s!=="43210") break; }  // 候補（1位・3位・5位）の並びは candOf でこの順から取る
   return m;
 }
 const cleanTheme = t => { const o={t:t.t,who:t.who||"",items:itemsOf(t).slice(0,5),src:t.src||"",year:t.year||"",cat:t.cat||"",mix:t.mix?mixOf(t):makeMix()}; const v=valsOf(t); if(v&&v.length===5) o.vals=v.slice(); return o; };
@@ -131,6 +131,7 @@ const withMix = t => ({...t,mix:makeMix()});
 const mixOf = th => (Array.isArray(th.mix)?th.mix:Object.values(th.mix||{})).map(Number);
 const itemsOf = th => Array.isArray(th.items)?th.items:Object.values(th.items||{});
 const valsOf = th => th.vals ? (Array.isArray(th.vals)?th.vals:Object.values(th.vals)) : null;
+const candOf = th => mixOf(th).filter(i=>!HINTS.includes(i));   // えらべる3つ（1位・3位・5位）
 const srcText = th => `${th.src}${th.year&&!/\d{4}年/.test(th.src)?`（${th.year}年）`:""}`;
 
 // =====================================================
@@ -149,14 +150,25 @@ function bannerHTML(top, name, sub, p){
 }
 // お題を決めるときに見せる5つ（順番なし）
 function previewHTML(th){
-  return `<div class="chlist mini">${mixOf(th).map(i=>`<div class="ch static"><span class="chn">${esc(itemsOf(th)[i])}</span></div>`).join("")}</div>`;
+  return `${slotsHTML(th,null)}<div class="chlist mini">${candOf(th).map(i=>`<div class="ch static"><span class="chn">${esc(itemsOf(th)[i])}</span></div>`).join("")}</div>`;
+}
+// ランキング表（2位と4位はヒントで見える。3位の枠に、えらんだものが入る）
+function slotsHTML(th, sel){
+  const items=itemsOf(th);
+  return `<div class="rklist slots">${[0,1,2,3,4].map(i=>{
+    const b=`<span class="rkb ${i<3?"g"+(i+1):""}">${i+1}</span>`;
+    if(HINTS.includes(i)) return `<div class="rk hint">${b}<span class="rkn">${esc(items[i])}</span><span class="hintb">ヒント</span></div>`;
+    if(i===HIT) return `<div class="rk r3 slot ${sel!=null?"filled":""}">${b}<span class="rkn">${sel!=null?esc(items[sel]):"？ ここに入るのは…"}</span></div>`;
+    return `<div class="rk q">${b}<span class="rkn">？</span></div>`;
+  }).join("")}</div>`;
 }
 
 // ---- 3位をえらぶ ----
 function pickHTML(th, sel){
   return `<div class="card">${themeHeadHTML(th)}
-    <div class="chlist">${mixOf(th).map(i=>`<button class="ch ${sel===i?"on":""}" data-c="${i}"><span class="chn">${esc(itemsOf(th)[i])}</span>${sel===i?`<span class="chm">3位！</span>`:""}</button>`).join("")}</div>
-    <p class="muted" style="margin:8px 0 0">2位か4位をえらんでも「おしい！」で1点もらえます。</p>
+    ${slotsHTML(th,sel)}
+    <p class="pickq">のこりの3つ。3位に入るのはどれ？</p>
+    <div class="chlist">${candOf(th).map(i=>`<button class="ch ${sel===i?"on":""}" data-c="${i}"><span class="chn">${esc(itemsOf(th)[i])}</span>${sel===i?`<span class="chm">3位！</span>`:""}</button>`).join("")}</div>
   </div>
   <div class="sticky-btn"><button class="btn" id="ok" ${sel==null?"disabled":""}>これが3位！</button></div>`;
 }
@@ -169,16 +181,15 @@ function bindPick(getSel,onSel,onSubmit){
 // keys:えらんだ人  answers:{キー:えらんだ番号(0=1位…4=5位)}  → [{k,g,hit,near,solo,pt}]
 function roundResult(keys, answers){
   const ans=answers||{};
-  const ok=v=>v!==undefined && v!==null && v!=="" && Number.isInteger(+v) && +v>=0 && +v<5;
+  const ok=v=>v!==undefined && v!==null && v!=="" && Number.isInteger(+v) && +v>=0 && +v<5 && !HINTS.includes(+v);
   const list=(keys||[]).filter(k=>ok(ans[k])).map(k=>({k,g:+ans[k]}));
   const hits=list.filter(e=>e.g===HIT).length;
   list.forEach(e=>{
     e.hit=e.g===HIT;
-    e.near=Math.abs(e.g-HIT)===1;
     e.solo=e.hit && hits===1 && list.length>=SOLO_MIN;
-    e.pt=(e.hit?HIT_PTS:0)+(e.near?NEAR_PTS:0)+(e.solo?SOLO_PTS:0);
+    e.pt=(e.hit?HIT_PTS:0)+(e.solo?SOLO_PTS:0);
   });
-  // ならび：当てた人 → おしい → ほか
+  // ならび：当てた人 → ほか
   list.sort((x,y)=>y.pt-x.pt || Math.abs(x.g-HIT)-Math.abs(y.g-HIT) || x.g-y.g);
   return list;
 }
@@ -186,7 +197,7 @@ function pointsOf(res){ const p={}; res.forEach(e=>{ if(e.pt) p[e.k]=e.pt; }); r
 const REVEAL_LEN = 2;   // 0=みんながえらんだもの → 1=3位の発表 → 2=1位〜5位ぜんぶ
 function nextLabel(step){ return step>=REVEAL_LEN ? "得点を見る" : step===0 ? "3位は…？" : "1位から5位まで見る"; }
 const bingoMark = () => ART.bingo ? `<img class="bingoimg" src="${esc(ART.bingo)}" alt="ぴったり！">` : `<span class="tagx full">ぴったり！</span>`;
-const resTag = e => e.hit ? bingoMark()+(e.solo?`<span class="tagx solo">ひとりだけ！</span>`:"") : e.near ? `<span class="tagx near">おしい！</span>` : "";
+const resTag = e => e.hit ? bingoMark()+(e.solo?`<span class="tagx solo">ひとりだけ！</span>`:"") : "";
 
 // えらんだ人のアイコン
 function pickersHTML(res, i, who, hideNone){
@@ -200,7 +211,8 @@ function revealHTML(th, res, step, who){
   const head=`<div class="card slim">${themeHeadHTML(th)}</div>`;
   if(step===0){
     return head+`<div class="card"><h2>みんながえらんだ「3位」</h2>
-      <div class="chlist">${mix.map(i=>`<div class="ch static res"><span class="chn">${esc(items[i])}</span>${pickersHTML(res,i,who)}</div>`).join("")}</div></div>`;
+      ${slotsHTML(th,null)}
+      <div class="chlist">${candOf(th).map(i=>`<div class="ch static res"><span class="chn">${esc(items[i])}</span>${pickersHTML(res,i,who)}</div>`).join("")}</div></div>`;
   }
   if(step===1){
     const hits=res.filter(e=>e.hit);
@@ -208,7 +220,7 @@ function revealHTML(th, res, step, who){
       <div class="three"><span class="threen">3位</span><b>${esc(items[HIT])}</b>${vals?`<small>${esc(vals[HIT])}</small>`:""}</div>
       ${hits.length?`<div class="hitters">${hits.map(e=>{ const w=who(e.k); return `<span class="hitter">${avaHTML(w.p,"sm")}${esc(w.name)}</span>`; }).join("")}<span class="hitw">ぴったり！</span></div>`:`<p class="nohit">だれも当てられなかった…！</p>`}
     </div>
-    <div class="card"><div class="chlist">${mix.map(i=>`<div class="ch static res ${i===HIT?"hit":"dim"}"><span class="chn">${esc(items[i])}</span>${i===HIT?`<span class="chm">3位</span>`:""}${pickersHTML(res,i,who,true)}</div>`).join("")}</div></div>`;
+    <div class="card">${slotsHTML(th,HIT)}<div class="chlist">${candOf(th).map(i=>`<div class="ch static res ${i===HIT?"hit":"dim"}"><span class="chn">${esc(items[i])}</span>${i===HIT?`<span class="chm">3位</span>`:""}${pickersHTML(res,i,who,true)}</div>`).join("")}</div></div>`;
   }
   return `<div class="card topcard" id="rfocus"><h2 class="center">${esc(th.t)}ランキング</h2>${rankListHTML(th,res,who,true)}
     <div class="srcbox">出どころ：${esc(srcText(th))}${th.who?`<br>${esc(th.who)}に聞いた結果`:""}</div></div>
@@ -264,18 +276,18 @@ function podiumHTML(r){
 // 賞とアルバム
 // hist:[{th, res}]  who(k)=>{name,p}
 function awardsHTML(hist, who){
-  const st={}; const S=k=>st[k]=st[k]||{hit:0,near:0,solo:0,top:0,n:0};
-  hist.forEach(h=>(h.res||[]).forEach(e=>{ const s=S(e.k); s.n++; if(e.hit) s.hit++; if(e.near) s.near++; if(e.solo) s.solo++; if(+e.g===0) s.top++; }));
+  const st={}; const S=k=>st[k]=st[k]||{hit:0,low:0,solo:0,top:0,n:0};
+  hist.forEach(h=>(h.res||[]).forEach(e=>{ const s=S(e.k); s.n++; if(e.hit) s.hit++; if(+e.g===4) s.low++; if(e.solo) s.solo++; if(+e.g===0) s.top++; }));
   const keys=Object.keys(st).filter(k=>st[k].n);
   if(!keys.length) return "";
   const aw=[], used=new Set();
   const best=(f,tie)=>keys.slice().sort((x,y)=>f(st[y])-f(st[x])||(tie?tie(st[y])-tie(st[x]):0))[0];
-  const m=best(s=>s.hit,s=>s.near);
+  const m=best(s=>s.hit,s=>s.solo);
   if(st[m].hit>0){ aw.push([m,"🥉 3位名人","3位を当てた回数",`${st[m].hit}回`]); used.add(m); }
   const so=best(s=>s.solo);
   if(st[so].solo>0 && !used.has(so)){ aw.push([so,"💡 ひらめき賞","ひとりだけ当てた回数",`${st[so].solo}回`]); used.add(so); }
-  const nr=best(s=>s.near);
-  if(st[nr].near>0 && !used.has(nr)){ aw.push([nr,"🤏 おしいで賞","2位か4位をえらんだ回数",`${st[nr].near}回`]); used.add(nr); }
+  const lw=best(s=>s.low);
+  if(st[lw].low>=2 && !used.has(lw)){ aw.push([lw,"🐢 5位にひっぱられ賞","5位をえらんだ回数",`${st[lw].low}回`]); used.add(lw); }
   const tp=best(s=>s.top);
   if(st[tp].top>=2 && !used.has(tp)){ aw.push([tp,"🥇 1位にひっぱられ賞","1位をえらんだ回数",`${st[tp].top}回`]); used.add(tp); }
   if(!aw.length) return "";
