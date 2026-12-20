@@ -360,5 +360,5 @@ button.ch:active{transform:translateY(2px)}
 .hintb{flex:none;font-size:11px;font-weight:900;color:var(--sub);background:#fff;border-radius:999px;padding:2px 8px}
 .rk.q .rkn{color:#b9ab8a;letter-spacing:.2em}
 .rk.slot .rkn{color:var(--c3)}
-.rk.slot.filled .rkn{color:var(--ink);animation:stamp .3s cubic-bezier(.3,1.6,.5,1)}
+.rk.slot.filled .rkn{color:var(--ink);transform-origin:left center;animation:stamp .3s cubic-bezier(.3,1.6,.5,1)}
 .pickq{margin:12px 0 0;font-weight:900;text-align:center}
